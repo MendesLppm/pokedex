@@ -91,6 +91,7 @@ h4{margin:6px 0 10px;font-size:13px;font-weight:600;color:var(--mute)}
 .node:hover>circle.body{stroke:var(--ink)}
 .scrim{position:fixed;inset:0;background:#0006;z-index:10;opacity:0;transition:opacity .28s}
 .scrim.open{opacity:1}
+.scrim:not(.open),.drawer:not(.open){pointer-events:none}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--bg);z-index:11;box-shadow:-10px 0 40px #0003;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .dh{display:flex;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid var(--line)}
 .dh .t{flex:1}
@@ -158,6 +159,13 @@ textarea.f{min-height:90px;resize:vertical}
 .drawer{transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .drawer.open{transform:none}
 .drawer.dragging{transition:none}
+.drawer{overflow:hidden;overscroll-behavior:contain}
+.db{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.db>*{max-width:100%}
+input.f,select.f,textarea.f{max-width:100%;min-width:0}
+input[type=date].f{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:46px;text-align:left}
+input[type=date].f::-webkit-date-and-time-value{text-align:left}
+body.locked{overflow:hidden}
 .multi{display:grid;gap:6px}
 .multi .it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.55fr) 40px;gap:6px;align-items:center}
 .multi .it.ph{grid-template-columns:92px minmax(0,1fr) minmax(0,.55fr) 40px}
@@ -165,6 +173,10 @@ textarea.f{min-height:90px;resize:vertical}
 .multi select.f{padding:10px 4px;text-overflow:clip}
 .multi .ib{background:none;width:40px}
 .multi .ib:hover{background:var(--chip)}
+.multi .it.so{grid-template-columns:128px minmax(0,1fr) 40px}
+.soc{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.row .v .soc a,.soc a{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#fff;text-decoration:none}
+.soc a:active{transform:scale(.94)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lst{display:grid;gap:4px}
 .lst a{color:var(--blue)}
@@ -274,6 +286,29 @@ const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto
 function birthTxt(b){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(b||'');if(!m)return '';const y=+m[1],mo=+m[2],d=+m[3],t=new Date();let age=t.getFullYear()-y;if(t.getMonth()+1<mo||(t.getMonth()+1===mo&&t.getDate()<d))age--;return d+' de '+MES[mo-1]+' de '+y+(age>=0&&age<150?' ('+age+' anos)':'')}
 const sexTag=p=>p.sex==='M'||p.sex==='F'?'<span class="sx">('+p.sex+')</span>':'';
 const randColor=old=>{const c=SW.filter(x=>x!==old&&x!=='#15171c'&&x!=='#5d6370');return c[Math.floor(Math.random()*c.length)]};
+/* social networks: id, name, colour, icon, profile URL from a handle, domain to recognise a pasted link */
+const SVGI=(b,s=20)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
+const TXT=t=>'<text x="12" y="16.5" text-anchor="middle" fill="currentColor" stroke="none" style="font:800 '+(t.length>1?11:15)+'px Inter,system-ui,sans-serif">'+t+'</text>';
+const h_=v=>encodeURIComponent(String(v).trim().replace(/^@/,''));
+const NETS=[
+ ['instagram','Instagram','#d6249f','<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',v=>'https://instagram.com/'+h_(v),'instagram.com'],
+ ['facebook','Facebook','#1877f2',TXT('f'),v=>'https://facebook.com/'+h_(v),'facebook.com'],
+ ['linkedin','LinkedIn','#0a66c2',TXT('in'),v=>'https://www.linkedin.com/in/'+h_(v),'linkedin.com'],
+ ['x','X (Twitter)','#15171c','<path d="M4 4l16 16M20 4L4 20"/>',v=>'https://x.com/'+h_(v),'x.com|twitter.com'],
+ ['tiktok','TikTok','#111111','<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.5 2.5 4 5 4"/>',v=>'https://www.tiktok.com/@'+h_(v),'tiktok.com'],
+ ['youtube','YouTube','#ff0000','<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',v=>'https://www.youtube.com/@'+h_(v),'youtube.com|youtu.be'],
+ ['whatsapp','WhatsApp','#25d366','<path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5"/>',v=>'https://wa.me/'+String(v).replace(/[^\d]/g,''),'wa.me|whatsapp.com'],
+ ['telegram','Telegram','#229ed9','<path d="M22 3L2 11l7 2 2 7 3-5 5 4z"/><path d="M9 13l13-10"/>',v=>'https://t.me/'+h_(v),'t.me|telegram.me'],
+ ['threads','Threads','#15171c',TXT('@'),v=>'https://www.threads.net/@'+h_(v),'threads.net|threads.com'],
+ ['snapchat','Snapchat','#e0c300','<path d="M12 3a5 5 0 0 0-5 5v3l-2 1 2 1-2 3 4 1 1 2h4l1-2 4-1-2-3 2-1-2-1V8a5 5 0 0 0-5-5z"/>',v=>'https://www.snapchat.com/add/'+h_(v),'snapchat.com'],
+ ['pinterest','Pinterest','#e60023',TXT('P'),v=>'https://pinterest.com/'+h_(v),'pinterest.'],
+ ['github','GitHub','#24292f','<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>',v=>'https://github.com/'+h_(v),'github.com'],
+ ['site','Site / outra','#5d6370','<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',v=>v,'']
+].map(([id,name,color,icon,url,dom])=>({id,name,color,icon,url,dom}));
+const netOf=id=>NETS.find(n=>n.id===id)||NETS[NETS.length-1];
+const isUrl=v=>/^(https?:\/\/|www\.)/i.test(v)||/^[\w-]+(\.[\w-]+)+\/\S*/.test(v);
+const socialUrl=s=>{const v=String(s.v||'').trim();if(!v)return '';if(isUrl(v))return /^https?:\/\//i.test(v)?v:'https://'+v;const u=netOf(s.net).url(v);return /^https?:\/\//i.test(u)?u:'https://'+u};
+const guessNet=v=>{const t=String(v||'').toLowerCase();return (NETS.find(n=>n.dom&&n.dom.split('|').some(d=>t.includes(d)))||{}).id};
 const KF={cat:'cats',int:'ints'},KN={cat:'Categorias',int:'Interesses'},KS={cat:'categoria',int:'interesse'};
 
 let people=[],me={name:'Eu'},labels={cat:[],int:[]},q='',filt=null,view='lista';
@@ -459,7 +494,7 @@ function relOf(p){return Number.isInteger(p.rel)&&REL[p.rel]?REL[p.rel]:''}
 function matches(p){
  if(filt&&!(p[KF[filt.k]]||[]).includes(filt.id))return false;
  if(!q)return true;
- const hay=norm([p.name,p.job,relOf(p),p.viaRel,cityTxt(p.home),cityTxt(p.res),labsOf(p,'cat').map(l=>l.name).join(' '),labsOf(p,'int').map(l=>l.name).join(' '),p.notes].join(' '));
+ const hay=norm([p.name,p.job,relOf(p),p.viaRel,(p.socials||[]).map(s=>s.v).join(' '),cityTxt(p.home),cityTxt(p.res),labsOf(p,'cat').map(l=>l.name).join(' '),labsOf(p,'int').map(l=>l.name).join(' '),p.notes].join(' '));
  return norm(q).split(/\s+/).every(w=>hay.includes(w));
 }
 const usage=(k,id)=>people.filter(p=>(p[KF[k]]||[]).includes(id)).length;
@@ -542,22 +577,24 @@ function open(mode,id,extra){
  Object.assign(D,{mode,id:id||null,info:'',confirm:false,lsel:null,lq:'',lconfirm:false});
  if(mode==='edit'){const p=id?byId(id):null;D.draft=p?JSON.parse(JSON.stringify(p)):{name:'',job:'',rel:null,cats:[],ints:[],via:extra||null,viaRel:'',phones:[],emails:[],addrs:[],notes:'',fav:false,sex:null,birth:'',home:null,res:null,av:{mode:'letters',color:randColor(),auto:true,icon:'',text:''}};const dr=D.draft;dr.av=dr.av||{mode:'letters',color:'',icon:'',text:''};migrate([dr]);
   for(const k of ['home','res'])dr[k]={mun:'',city:'',country:'Portugal',...(dr[k]||{})};
-  if(!dr.phones.length)dr.phones.push({cc:'PT',num:'',note:''});if(!dr.emails.length)dr.emails.push({v:'',note:''});if(!dr.addrs.length)dr.addrs.push({v:'',note:''})}
+  if(!dr.phones.length)dr.phones.push({cc:'PT',num:'',note:''});if(!dr.emails.length)dr.emails.push({v:'',note:''});if(!dr.addrs.length)dr.addrs.push({v:'',note:''});dr.socials=Array.isArray(dr.socials)?dr.socials:[];if(!dr.socials.length)dr.socials.push({net:'instagram',v:''})}
  if(mode==='meedit'){D.draft={name:me.name||'',av:{mode:'letters',color:'',icon:'',text:'',...(me.av||{})}}}
  if(mode==='labels')D.lkind=extra||D.lkind||'cat';
- clearTimeout(closeT);const dw=$('drawer'),sc=$('scrim');dw.style.transform='';
+ clearTimeout(closeT);const dw=$('drawer'),sc=$('scrim');dw.style.transform='';dw.classList.remove('dragging');
+ if(!dw.classList.contains('open'))openedAt=Date.now();document.body.classList.add('locked');
  if(dw.hidden){dw.hidden=sc.hidden=false;void dw.offsetWidth}
  dw.classList.add('open');sc.classList.add('open');renderDrawer();
  if(mode==='edit'&&!id)setTimeout(()=>{const i=$('db').querySelector('[data-f=name]');if(i)i.focus()},50);
 }
-let closeT=0;
+let closeT=0,openedAt=0;
 function close(){D.mode=null;const dw=$('drawer'),sc=$('scrim');dw.classList.remove('open','dragging');dw.style.transform='';sc.classList.remove('open');sc.style.opacity='';
- clearTimeout(closeT);closeT=setTimeout(()=>{if(!D.mode){dw.hidden=sc.hidden=true}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:320)}
+ document.body.classList.remove('locked');clearTimeout(closeT);closeT=setTimeout(()=>{if(!D.mode){dw.hidden=sc.hidden=true}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:320)}
 const row=(k,v)=>v?'<div class="row"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>':'';
 const noteHtml=n=>n&&n.trim()?' <span class="nt">· '+esc(n.trim())+'</span>':'';
 const lst=items=>items.length?'<div class="lst">'+items.join('')+'</div>':'';
 function multi(d,l){
- const add={phones:'+ Adicionar telemóvel',emails:'+ Adicionar email',addrs:'+ Adicionar morada'}[l];
+ const add={phones:'+ Adicionar telemóvel',emails:'+ Adicionar email',addrs:'+ Adicionar morada',socials:'+ Adicionar rede social'}[l];
+ if(l==='socials')return '<div class="multi">'+d[l].map((x,i)=>{const at='data-l="'+l+'" data-i="'+i+'"';return '<div class="it so"><select class="f" '+at+' data-k="net" aria-label="Rede social">'+NETS.map(n=>'<option value="'+n.id+'"'+(n.id===x.net?' selected':'')+'>'+n.name+'</option>').join('')+'</select><input class="f" '+at+' data-k="v" maxlength="200" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+(x.net==='site'?'Link':x.net==='whatsapp'?'Número':'Utilizador ou link')+'" value="'+esc(x.v)+'" aria-label="Utilizador ou link"><button class="ib" data-act="lrm" '+at+' aria-label="Remover">✕</button></div>'}).join('')+'<div><button class="linkbtn" data-act="ladd" data-l="socials">'+add+'</button></div></div>';
  return '<div class="multi">'+d[l].map((x,i)=>{const at='data-l="'+l+'" data-i="'+i+'"';
   const main=l==='phones'?'<select class="f" '+at+' data-k="cc" aria-label="Indicativo do país">'+CC.map(c=>'<option value="'+c.iso+'"'+(c.iso===x.cc?' selected':'')+'>'+flag(c.iso)+' +'+c.dial+' '+esc(c.name)+'</option>').join('')+'</select><input class="f" '+at+' data-k="num" type="tel" maxlength="30" value="'+esc(x.num)+'" aria-label="Número">'
    :'<input class="f" '+at+' data-k="v" '+(l==='emails'?'type="email" maxlength="120"':'maxlength="200"')+' value="'+esc(x.v)+'" aria-label="'+(l==='emails'?'Email':'Morada')+'">';
@@ -582,6 +619,7 @@ function renderDrawer(){
    row('Categorias',labsOf(p,'cat').length?'<div class="tagrow" style="margin:2px 0 0">'+labsOf(p,'cat').map(l=>chip('cat',l)).join('')+'</div>':'')+
    row('Conheci através de',v?'<button class="linkbtn" style="padding:0;font-size:15px" data-act="goto" data-id="'+esc(v)+'">'+esc(byId(v).name)+'</button>'+(p.viaRel?' ('+esc(p.viaRel)+')':''):esc(me.name||'Eu')+' (diretamente)')+
    row(phones.length>1?'Telemóveis':'Telemóvel',lst(phones))+row(emails.length>1?'Emails':'Email',lst(emails))+row(addrs.length>1?'Moradas':'Morada',lst(addrs))+
+   row('Redes sociais',(p.socials||[]).filter(s=>socialUrl(s)).map(s=>{const n=netOf(s.net),lbl=n.name+': '+String(s.v).trim();return '<a href="'+esc(socialUrl(s))+'" target="_blank" rel="noopener" style="--c:'+n.color+'" title="'+esc(lbl)+'" aria-label="'+esc(lbl)+'">'+SVGI(n.icon)+'</a>'}).join('').replace(/^(.+)$/,'<div class="soc">$1</div>'))+
    row('Cidade de residência',esc(cityTxt(p.res)))+row('Cidade natal',esc(cityTxt(p.home)))+
    row('Notas',esc(p.notes))+
    '<div class="kids">'+(ks.length?'Conheci através de '+first+': '+ks.map(k=>'<button data-act="goto" data-id="'+esc(k.id)+'">'+esc(k.name)+'</button>').join(', ')+'. ':'')+'<button data-act="newvia" data-id="'+esc(p.id)+'">+ Adicionar alguém que conheci através de '+first+'</button></div>';
@@ -604,6 +642,7 @@ function renderDrawer(){
    '<div class="lbl">Telemóvel'+multi(d,'phones')+'</div>'+
    '<div class="lbl">Email'+multi(d,'emails')+'</div>'+
    '<div class="lbl">Morada'+multi(d,'addrs')+'</div>'+
+   '<div class="lbl">Redes sociais'+multi(d,'socials')+'</div>'+
    '<div class="lbl">Cidade de residência'+cityEd(d,'res')+'</div>'+
    '<div class="lbl">Cidade natal'+cityEd(d,'home')+'</div>'+
    '<label>Notas<textarea class="f" data-f="notes" maxlength="4000" placeholder="Como se conheceram, aniversário, coisas a lembrar…">'+esc(d.notes)+'</textarea></label>'+
@@ -693,7 +732,7 @@ async function act(a,el){
   case 'avicon':d.av.icon=el.dataset.v;renderDrawer();break;
   case 'avcolor':if(D.mode==='edit'&&!el.dataset.v){d.av.color=randColor(d.av.color);d.av.auto=true}else{d.av.color=el.dataset.v;d.av.auto=false}renderDrawer();break;
   case 'sex':d.sex=d.sex===el.dataset.v?null:el.dataset.v;renderDrawer();break;
-  case 'ladd':{const l=el.dataset.l;d[l].push(l==='phones'?{cc:(d[l][d[l].length-1]||{}).cc||'PT',num:'',note:''}:{v:'',note:''});renderDrawer();const ins=$('db').querySelectorAll('[data-l='+l+'][data-k='+(l==='phones'?'num':'v')+']');if(ins.length)ins[ins.length-1].focus();break}
+  case 'ladd':{const l=el.dataset.l;d[l].push(l==='phones'?{cc:(d[l][d[l].length-1]||{}).cc||'PT',num:'',note:''}:l==='socials'?{net:'instagram',v:''}:{v:'',note:''});renderDrawer();const ins=$('db').querySelectorAll('[data-l='+l+'][data-k='+(l==='phones'?'num':'v')+']');if(ins.length)ins[ins.length-1].focus();break}
   case 'lrm':{const l=el.dataset.l;d[l].splice(+el.dataset.i,1);renderDrawer();break}
   case 'rel':{const v=+el.dataset.v;d.rel=d.rel===v?null:v;renderDrawer();break}
   case 'unpick':d[KF[el.dataset.k]]=d[KF[el.dataset.k]].filter(x=>x!==id);renderDrawer();break;
@@ -737,7 +776,8 @@ async function save(){
  const out={...(p||{}),...d,id:p?p.id:uid(),n:p?p.n:Math.max(0,...people.map(x=>x.n||0))+1,via:d.via||null,job:(d.job||'').trim(),viaRel:d.via?(d.viaRel||'').trim():'',birth:d.birth||'',sex:d.sex||null,notes:(d.notes||'').trim(),updated:Date.now(),
   phones:d.phones.map(x=>({cc:x.cc||'PT',num:(x.num||'').trim(),note:(x.note||'').trim()})).filter(x=>x.num),
   emails:d.emails.map(x=>({v:(x.v||'').trim(),note:(x.note||'').trim()})).filter(x=>x.v),
-  addrs:d.addrs.map(x=>({v:(x.v||'').trim(),note:(x.note||'').trim()})).filter(x=>x.v)};
+  addrs:d.addrs.map(x=>({v:(x.v||'').trim(),note:(x.note||'').trim()})).filter(x=>x.v),
+  socials:(d.socials||[]).map(x=>({net:netOf(x.net).id,v:(x.v||'').trim()})).filter(x=>x.v)};
  for(const k of ['home','res']){const c=d[k]||{};out[k]=emptyCity(c)?null:{mun:(c.mun||'').trim(),city:(c.city||'').trim(),country:(c.country||'').trim()}}
  delete out.phone;delete out.email;
  if(!p)out.created=Date.now();
@@ -756,7 +796,9 @@ drawer.addEventListener('input',ev=>{
  if(t.classList.contains('pkin'))fillDD(t);
  if(t.hasAttribute('data-rel')&&D.draft){setRel(t)}
  if(t.dataset.cp==='avcolor'&&D.draft){D.draft.av.color=t.value;D.draft.av.auto=false;t.parentElement.style.background=t.value;updPrev()}
- if(t.dataset.l&&D.draft){const x=D.draft[t.dataset.l][+t.dataset.i];if(x)x[t.dataset.k]=t.value}
+ if(t.dataset.l&&D.draft){const x=D.draft[t.dataset.l][+t.dataset.i];if(x){x[t.dataset.k]=t.value;
+  if(t.dataset.l==='socials'&&t.dataset.k==='v'){const g=guessNet(t.value);if(g&&g!==x.net){x.net=g;const s=t.previousElementSibling;if(s)s.value=g}}
+  if(t.dataset.l==='socials'&&t.dataset.k==='net'){const i=t.nextElementSibling;if(i)i.placeholder=x.net==='site'?'Link':x.net==='whatsapp'?'Número':'Utilizador ou link'}}}
  if(t.dataset.c&&D.draft){D.draft[t.dataset.c][t.dataset.k]=t.value}
  if(t.dataset.cp==='lcolor'&&D.ldraft){D.ldraft.color=t.value;t.parentElement.style.background=t.value;const L={...D.ldraft,name:$('lname').value||'Sem nome'};$('lprev').innerHTML=chip(D.lkind,L)}
  if(t.id==='lq'){D.lq=t.value;const k=D.lkind;$('llist').innerHTML=lList(k,labels[k].filter(l=>!D.lq||norm(l.name).includes(norm(D.lq))).sort((a,b)=>a.name.localeCompare(b.name,'pt')))}
@@ -774,13 +816,15 @@ drawer.addEventListener('keydown',ev=>{
  else if(t.classList.contains('pkin')&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();const bs=[...t.nextElementSibling.querySelectorAll('button')];let i=bs.findIndex(b=>b.classList.contains('hl'));bs.forEach(b=>b.classList.remove('hl'));i=Math.max(0,Math.min(bs.length-1,i+(ev.key==='ArrowDown'?1:-1)));if(bs[i]){bs[i].classList.add('hl');bs[i].scrollIntoView({block:'nearest'})}}
  else if(ev.key==='Enter'&&t.tagName==='INPUT'){ev.preventDefault();if(D.mode==='edit')save();else if(D.mode==='meedit')act('saveme',t);else if(D.mode==='labels'&&D.lsel)act('lsave',t)}
 });
-$('scrim').onclick=close;
-{let dg=null;const dh=$('dh'),dw=$('drawer'),sc=$('scrim');
- dh.addEventListener('pointerdown',ev=>{if(!matchMedia('(max-width:600px)').matches||ev.target.closest('button'))return;dg={y:ev.clientY,t:Date.now(),dy:0};dw.classList.add('dragging');try{dh.setPointerCapture(ev.pointerId)}catch(e){}});
- dh.addEventListener('pointermove',ev=>{if(!dg)return;dg.dy=Math.max(0,ev.clientY-dg.y);dw.style.transform='translateY('+dg.dy+'px)';sc.style.opacity=String(Math.max(0,1-dg.dy/dw.offsetHeight))});
- const end=()=>{if(!dg)return;const fast=dg.dy>40&&dg.dy/(Date.now()-dg.t)>.5,far=dg.dy>dw.offsetHeight*.25;dg=null;dw.classList.remove('dragging');sc.style.opacity='';
-  if(fast||far)close();else dw.style.transform=''};
- dh.addEventListener('pointerup',end);dh.addEventListener('pointercancel',end);}
+$('scrim').onclick=()=>{if(Date.now()-openedAt>400)close()};
+{/* drag the header down to close (mobile). Touch events so the drag never turns into a stray tap. */
+ let dg=null;const dh=$('dh'),dw=$('drawer'),sc=$('scrim');
+ dh.addEventListener('touchstart',ev=>{if(ev.touches.length!==1||!matchMedia('(max-width:600px)').matches||ev.target.closest('button'))return;const t=ev.touches[0];dg={y:t.clientY,t:Date.now(),dy:0,moved:false};dw.classList.add('dragging')},{passive:true});
+ dh.addEventListener('touchmove',ev=>{if(!dg)return;ev.preventDefault();dg.dy=Math.max(0,ev.touches[0].clientY-dg.y);if(dg.dy>4)dg.moved=true;dw.style.transform='translateY('+dg.dy+'px)';sc.style.opacity=String(Math.max(0,1-dg.dy/dw.offsetHeight))},{passive:false});
+ const end=ev=>{if(!dg)return;const g=dg;dg=null;dw.classList.remove('dragging');sc.style.opacity='';
+  if(g.moved&&ev.cancelable)ev.preventDefault();
+  if((g.dy>40&&g.dy/(Date.now()-g.t)>.5)||g.dy>dw.offsetHeight*.25)close();else dw.style.transform=''};
+ dh.addEventListener('touchend',end,{passive:false});dh.addEventListener('touchcancel',end);}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&D.mode&&!ev.target.classList.contains('pkin'))close()});
 $('add').onclick=()=>open('edit');
 $('list').addEventListener('click',ev=>{const c=ev.target.closest('.card');if(c)open('view',c.dataset.id)});
