@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda a app e usa a versão mais recente quando há rede.
-const CACHE = 'pokedex-v1';
+const CACHE = 'pokedex-v2';
 const SHELL = ['./', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
